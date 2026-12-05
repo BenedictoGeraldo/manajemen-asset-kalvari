@@ -80,6 +80,13 @@
             </h3>
         </div>
         <div class="p-6">
+            <div class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-900">
+                <strong>Catatan Template Excel:</strong> Kolom berlatar <strong>kuning</strong> di template wajib diisi.
+                Kolom <code>kategori</code>, <code>lokasi</code>, <code>pengelola</code>, <code>kondisi</code>, <code>departemen</code>, dan <code>tipe_grup</code>
+                sudah dilengkapi <strong>dropdown referensi</strong> dari master data (lihat sheet <em>Referensi</em>).
+                Setiap aset yang diimpor akan otomatis dibuatkan <strong>QR Code per unit (1-per-1)</strong> sesuai angka <code>jumlah_barang</code>.
+            </div>
+
             <p class="text-sm text-gray-600 mb-4">
                 File Excel harus memiliki <strong>header (baris pertama)</strong> dengan nama kolom yang sesuai.
                 Nilai untuk <code>kategori</code>, <code>lokasi</code>, <code>kondisi</code>, dan <code>pengelola</code>
@@ -135,9 +142,10 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+(function() {
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
+    if (!dropZone || !fileInput) return;
 
     dropZone.addEventListener('click', () => fileInput.click());
 
@@ -158,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('file-name').textContent = e.dataTransfer.files[0].name;
         }
     });
-});
+})();
 </script>
 @endpush
 @endsection
