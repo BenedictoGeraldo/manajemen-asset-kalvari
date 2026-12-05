@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -9,11 +10,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('master_lokasi', function (Blueprint $table) {
-            // Drop the foreign key and parent_id column
+            // Drop the foreign key and parent_id column (SQLite does not support dropping FK columns)
             if (DB::getDriverName() !== 'sqlite') {
                 $table->dropForeign(['parent_id']);
+                $table->dropColumn('parent_id');
             }
-            $table->dropColumn('parent_id');
 
             // Drop composite index if exists
             if (DB::getDriverName() === 'sqlite') {

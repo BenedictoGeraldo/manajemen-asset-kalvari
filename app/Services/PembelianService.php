@@ -213,6 +213,9 @@ class PembelianService
                     'is_active' => true,
                 ]);
 
+                // Buat unit per barang (masing-masing punya QR code sendiri)
+                app(DataAsetService::class)->syncUnits($aset);
+
                 $item->update(['aset_kolektif_id' => $aset->id]);
             }
 

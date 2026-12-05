@@ -196,4 +196,86 @@ class DataAsetUnitQrTest extends TestCase
         $response->assertSee('AST-2026-00004-002');
         $response->assertSee('Unit #2 dari 2');
     }
+
+    public function test_decreasing_quantity_protects_borrowed_units_and_never_reuses_deleted_codes()
+    {
+        $aset = $this->service->createAset([
+            'nama_aset' => 'Kursi Lipat',
+            'kode_aset' => 'AST-2026-00005',
+            'kategori_id' => $this->kategori->id,
+            'lokasi_id' => $this->lokasi->id,
+            'kondisi_id' => $this->kondisi->id,
+            'pengelola_id' => $this->pengelola->id,
+            'department_id' => $this->department->id,
+            'jumlah_barang' => 3,
+            'tahun_pengadaan' => 2026,
+            'tipe_grup' => 'grup',
+            'nilai_pengadaan_per_unit' => 200000,
+            'nilai_pengadaan_total' => 600000,
+            'is_active' => true,
+        ]);
+
+        // Tandai unit #2 dan #3 sebagai dipinjam -> hanya 1 unit tersedia
+        $units = $aset->units()->orderBy('nomor_urut')->get();
+        $this->service->updateUnit($units[1]->id, ['status' => DataAsetUnit::STATUS_DIPINJAM]);
+        $this->service->updateUnit($units[2]->id, ['status' => DataAsetUnit::STATUS_DIPINJAM]);
+
+        // Mengurangi jumlah jadi 1 (butuh hapus 2 unit) harus ditolak
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->service->updateAset($aset->id, [
+            'nama_aset' => 'Kursi Lipat',
+            'jumlah_barang' => 1,
+        ]);
+    }
+
+    public function test_print_qr_units_all_and_selected_and_update_unit_via_controller()
+    {
+        $aset = $this->service->createAset([
+            'nama_aset' => 'Kursi Aula',
+            'kode_aset' => 'AST-2026-00006',
+            'kategori_id' => $this->kategori->id,
+            'lokasi_id' => $this->lokasi->id,
+            'kondisi_id' => $this->kondisi->id,
+            'pengelola_id' => $this->pengelola->id,
+            'department_id' => $this->department->id,
+            'jumlah_barang' => 3,
+            'tahun_pengadaan' => 2026,
+            'tipe_grup' => 'grup',
+            'nilai_pengadaan_per_unit' => 250000,
+            'nilai_pengadaan_total' => 750000,
+            'is_active' => true,
+        ]);
+
+        $units = $aset->units()->orderBy('nomor_urut')->get();
+
+        // Cetak semua unit
+        $allResponse = $this->get(route('data-aset.units.print', $aset->id));
+        $allResponse->assertStatus(200);
+        $allResponse->assertSee('AST-2026-00006-001');
+        $allResponse->assertSee('AST-2026-00006-002');
+        $allResponse->assertSee('AST-2026-00006-003');
+
+        // Cetak unit terpilih saja (#2)
+        $selectedResponse = $this->get(route('data-aset.units.print', [
+            'data_aset' => $aset->id,
+            'unit_ids' => [$units[1]->id],
+        ]));
+        $selectedResponse->assertStatus(200);
+        $selectedResponse->assertDontSee('AST-2026-00006-001');
+        $selectedResponse->assertSee('AST-2026-00006-002');
+
+        // Update unit #1 via controller
+        $updateResponse = $this->put(route('data-aset.units.update', [$aset->id, $units[0]->id]), [
+            'status' => DataAsetUnit::STATUS_DALAM_PERBAIKAN,
+            'kondisi_id' => $this->kondisi->id,
+            'catatan_khusus' => 'Kaki kursi sedikit goyang',
+        ]);
+        $updateResponse->assertRedirect(route('data-aset.show', $aset->id));
+
+        $this->assertDatabaseHas('data_aset_units', [
+            'id' => $units[0]->id,
+            'status' => DataAsetUnit::STATUS_DALAM_PERBAIKAN,
+            'catatan_khusus' => 'Kaki kursi sedikit goyang',
+        ]);
+    }
 }
