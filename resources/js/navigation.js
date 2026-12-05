@@ -9,7 +9,7 @@ function initSpaNavigation() {
     function updateActiveState(currentUrl) {
         const currentPath = new URL(currentUrl, window.location.origin)
             .pathname;
-        const navLinks = document.querySelectorAll("a[data-navigate]");
+        const navLinks = document.querySelectorAll("#sidebar a[data-navigate]");
 
         navLinks.forEach((link) => {
             const linkHref = link.getAttribute("href") || "";

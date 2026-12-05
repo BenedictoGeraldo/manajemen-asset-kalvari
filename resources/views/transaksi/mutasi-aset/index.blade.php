@@ -129,7 +129,7 @@
             <h3 class="text-lg font-semibold text-gray-900 mb-2">Hapus Mutasi Aset</h3>
             <p class="text-gray-600 mb-4">Anda akan menghapus mutasi aset <span x-text="deleteNomor" class="font-medium"></span>. Tindakan ini tidak dapat dibatalkan.</p>
             <div class="flex gap-3">
-                <form :action="`{{ route('transaksi.mutasi_aset.destroy', '') }}/${deleteId}`" method="POST" class="flex-1">@csrf @method('DELETE')
+                <form :action="`{{ url('transaksi/mutasi-aset') }}/${deleteId}`" method="POST" class="flex-1">@csrf @method('DELETE')
                     <button type="submit" class="btn-danger-sm w-full">
                         Hapus
                     </button>

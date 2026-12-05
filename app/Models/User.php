@@ -117,6 +117,8 @@ class User extends Authenticatable
             return true;
         }
 
+        $this->loadMissing('role');
+
         // Check via role permissions (new system)
         if ($this->role) {
             return $this->role->permissions()
@@ -140,6 +142,8 @@ class User extends Authenticatable
             return true;
         }
 
+        $this->loadMissing('role');
+
         if ($this->role) {
             if (
                 $this->role->permissions()
@@ -158,7 +162,13 @@ class User extends Authenticatable
 
     public function isAdminDivisi(): bool
     {
-        return !$this->is_super_admin && optional($this->role)->slug === 'admin-divisi';
+        if ($this->is_super_admin) {
+            return false;
+        }
+
+        $this->loadMissing('role');
+
+        return optional($this->role)->slug === 'admin-divisi';
     }
 
     /**
