@@ -62,6 +62,9 @@ class MutasiAsetService
             'approver',
             'startedBy',
             'completedBy',
+            'ownerApprovals.aset:id,kode_aset,nama_aset,status_kepemilikan,nama_pemilik,kontak_pemilik',
+            'ownerApprovals.pemilikUser:id,name',
+            'ownerApprovals.approver:id,name',
         ])->findOrFail($id);
     }
 
@@ -78,6 +81,7 @@ class MutasiAsetService
 
             // Snapshot lokasi, department, dan penanggung jawab saat ini
             $data['nomor_mutasi'] = $nomor;
+            $data['jenis_mutasi'] = $data['jenis_mutasi'] ?? 'transfer_lokasi';
             $data['status'] = 'diajukan';
             $data['lokasi_lama_id'] = $aset->lokasi_id;
             // `pengelola_id` berasal dari master_pengelola, bukan tabel departments.
@@ -89,6 +93,8 @@ class MutasiAsetService
             $data['updated_by'] = $userId;
 
             $mutasi = TransaksiMutasiAset::create($data);
+
+            app(OwnerApprovalService::class)->syncForTransaction($mutasi, [$aset->id]);
 
             return $mutasi;
         });
@@ -112,6 +118,8 @@ class MutasiAsetService
             $data['updated_by'] = $userId;
 
             $mutasi->update($data);
+
+            app(OwnerApprovalService::class)->syncForTransaction($mutasi, [$aset->id]);
 
             return $mutasi;
         });
@@ -141,6 +149,9 @@ class MutasiAsetService
             if (!in_array($mutasi->status, ['draft', 'diajukan'])) {
                 throw new \Exception('Hanya transaksi dengan status draft atau diajukan yang bisa disetujui');
             }
+
+            // Tahap 1 harus selesai dulu jika aset milik pribadi
+            app(OwnerApprovalService::class)->ensureReadyForAdminApproval($mutasi);
 
             $mutasi->update([
                 'status' => 'disetujui',

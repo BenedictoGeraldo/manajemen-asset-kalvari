@@ -32,10 +32,13 @@
             @endif
 
             @if((auth()->user()->is_super_admin || auth()->user()->hasPermission('transaksi.pemeliharaan.approve')) && in_array($pemeliharaan->status, ['draft', 'diajukan']))
+            @php $waitingOwnerApproval = $pemeliharaan->hasPendingOwnerApproval(); @endphp
             <form action="{{ route('transaksi.pemeliharaan.approve', $pemeliharaan->id) }}" method="POST" class="inline-flex">@csrf
-                <button type="submit" class="btn-export-sm">
+                <button type="submit"
+                        @if($waitingOwnerApproval) disabled title="Menunggu izin pemilik aset pribadi (Tahap 1) terlebih dahulu" @endif
+                        class="btn-export-sm {{ $waitingOwnerApproval ? 'opacity-50 cursor-not-allowed' : '' }}">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                    Setujui
+                    {{ $waitingOwnerApproval ? 'Menunggu Izin Pemilik' : 'Setujui' }}
                 </button>
             </form>
             <form action="{{ route('transaksi.pemeliharaan.reject', $pemeliharaan->id) }}" method="POST" class="inline-flex">@csrf
@@ -82,6 +85,8 @@
             'dibatalkan' => 'bg-gray-200 text-gray-700',
         ];
     @endphp
+
+    <x-owner-approval-panel :transaction="$pemeliharaan" />
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataAsetKolektifController;
+use App\Http\Controllers\DataAsetUnitController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\MasterKategoriController;
 use App\Http\Controllers\MasterLokasiController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\PemeliharaanController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\MutasiAsetController;
+use App\Http\Controllers\OwnerApprovalController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\PemusnahanController;
@@ -35,6 +37,11 @@ Route::get('/', function () {
 use App\Http\Controllers\QrAsetController;
 Route::get('qr/{id}/download', [QrAsetController::class, 'download'])->name('qr.download');
 Route::get('qr/{id}/scan', [QrAsetController::class, 'scanResult'])->name('qr.scan');
+// QR per unit barang (mis. kursi #1 s/d #100 dari satu aset kolektif)
+Route::get('qr/unit/{kodeUnit}/scan', [QrAsetController::class, 'scanUnit'])
+    ->where('kodeUnit', '[A-Za-z0-9\-_.]+')
+    ->middleware('throttle:60,1')
+    ->name('qr.unit.scan');
 
 
 // Grup rute untuk tamu (pengguna yang belum login)
@@ -60,6 +67,11 @@ Route::middleware('auth')->group(function () {
     Route::put('data-aset/{data_aset}', [DataAsetKolektifController::class, 'update'])->name('data-aset.update')->middleware('permission:data-aset.edit');
     Route::delete('data-aset/{data_aset}', [DataAsetKolektifController::class, 'destroy'])->name('data-aset.destroy')->middleware('permission:data-aset.delete');
     Route::get('get-sub-departments', [DataAsetKolektifController::class, 'getSubDepartments'])->name('get-sub-departments')->middleware('permission:data-aset.view');
+
+    // Rute untuk unit per barang (QR per unit)
+    Route::get('data-aset/{data_aset}/units/print', [DataAsetUnitController::class, 'print'])->name('data-aset.units.print')->middleware('permission:data-aset.view');
+    Route::get('data-aset/{data_aset}/units/{unit}/edit', [DataAsetUnitController::class, 'edit'])->name('data-aset.units.edit')->middleware('permission:data-aset.edit');
+    Route::put('data-aset/{data_aset}/units/{unit}', [DataAsetUnitController::class, 'update'])->name('data-aset.units.update')->middleware('permission:data-aset.edit');
 
     // Rute untuk master data
     Route::prefix('master')->name('master.')->group(function () {
@@ -201,6 +213,11 @@ Route::middleware('auth')->group(function () {
         Route::get('print-qr', [PrintAsetController::class, 'index'])->name('print-qr.index');
         Route::get('print-qr/generate', [PrintAsetController::class, 'generate'])->name('print-qr.generate');
     });
+
+    // Rute untuk persetujuan pemilik aset pribadi (Tahap 1 - otorisasi per record di OwnerApprovalService)
+    Route::get('persetujuan-pemilik', [OwnerApprovalController::class, 'index'])->name('persetujuan-pemilik.index');
+    Route::post('persetujuan-pemilik/{approval}/approve', [OwnerApprovalController::class, 'approve'])->name('persetujuan-pemilik.approve');
+    Route::post('persetujuan-pemilik/{approval}/reject', [OwnerApprovalController::class, 'reject'])->name('persetujuan-pemilik.reject');
 
     // Rute untuk logout
     Route::post('logout', [AuthenticatedSessionController::class, 'logout'])->name('logout');

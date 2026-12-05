@@ -56,6 +56,9 @@ class PemeliharaanService
             'approver',
             'startedBy',
             'completedBy',
+            'ownerApprovals.aset:id,kode_aset,nama_aset,status_kepemilikan,nama_pemilik,kontak_pemilik',
+            'ownerApprovals.pemilikUser:id,name',
+            'ownerApprovals.approver:id,name',
         ])->findOrFail($id);
     }
 
@@ -76,13 +79,17 @@ class PemeliharaanService
                     $data['estimasi_biaya'] = $data['estimasi_biaya'] ?? 0;
                     $data['realisasi_biaya'] = $data['realisasi_biaya'] ?? 0;
 
-                    return TransaksiPemeliharaan::create([
+                    $pemeliharaan = TransaksiPemeliharaan::create([
                         ...$data,
                         'status' => 'diajukan',
                         'nomor_pemeliharaan' => $this->generateNomorPemeliharaan($data['tanggal_pengajuan']),
                         'created_by' => $userId,
                         'updated_by' => $userId,
                     ]);
+
+                    app(OwnerApprovalService::class)->syncForTransaction($pemeliharaan, [$aset->id]);
+
+                    return $pemeliharaan;
                 });
             } catch (QueryException $e) {
                 if (!$this->isDuplicateNomorPemeliharaanException($e) || $attempt === $maxAttempts) {
@@ -117,6 +124,8 @@ class PemeliharaanService
                 'updated_by' => $userId,
             ]);
 
+            app(OwnerApprovalService::class)->syncForTransaction($pemeliharaan, [$aset->id]);
+
             return $pemeliharaan;
         });
     }
@@ -144,6 +153,9 @@ class PemeliharaanService
             if (!in_array($pemeliharaan->status, ['draft', 'diajukan'], true)) {
                 throw new \RuntimeException('Status transaksi tidak dapat disetujui.');
             }
+
+            // Tahap 1 harus selesai dulu jika aset milik pribadi
+            app(OwnerApprovalService::class)->ensureReadyForAdminApproval($pemeliharaan);
 
             $pemeliharaan->update([
                 'status' => 'disetujui',
@@ -229,10 +241,14 @@ class PemeliharaanService
         $date = date_create($tanggal);
         $prefix = 'PMH-' . date_format($date, 'Ym');
 
+        $sequenceExpr = DB::getDriverName() === 'sqlite'
+            ? 'COALESCE(MAX(CAST(SUBSTR(nomor_pemeliharaan, -4) AS INTEGER)), 0) as max_sequence'
+            : 'COALESCE(MAX(CAST(RIGHT(nomor_pemeliharaan, 4) AS UNSIGNED)), 0) as max_sequence';
+
         $maxSequence = (int) TransaksiPemeliharaan::withTrashed()
             ->where('nomor_pemeliharaan', 'like', $prefix . '-%')
             ->lockForUpdate()
-            ->selectRaw('COALESCE(MAX(CAST(RIGHT(nomor_pemeliharaan, 4) AS UNSIGNED)), 0) as max_sequence')
+            ->selectRaw($sequenceExpr)
             ->value('max_sequence');
 
         return sprintf('%s-%04d', $prefix, $maxSequence + 1);

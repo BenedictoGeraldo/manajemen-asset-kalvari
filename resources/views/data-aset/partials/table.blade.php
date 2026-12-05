@@ -21,7 +21,14 @@
                         <div class="text-xs text-gray-500">{{ $aset->tahun_pengadaan }}</div>
                     </td>
                     <td class="px-6 py-4">
-                        <div class="text-sm font-medium text-gray-900">{{ $aset->nama_aset }}</div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-sm font-medium text-gray-900">{{ $aset->nama_aset }}</span>
+                            @if($aset->isMilikPribadi())
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800" title="Aset milik pribadi: {{ $aset->nama_pemilik_tampil }}">
+                                    Titipan
+                                </span>
+                            @endif
+                        </div>
                         <div class="text-xs text-gray-500">{{ Str::limit($aset->deskripsi_aset, 50) }}</div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
@@ -32,8 +39,17 @@
                         <div class="text-xs text-gray-500">{{ $aset->lokasi->sub_lokasi ?? '' }}</div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                        {{ $aset->jumlah_barang }}
-                        <span class="text-xs text-gray-500">({{ $aset->tipe_grup_v2 ?? $aset->tipe_grup }})</span>
+                        <div>
+                            <span class="font-semibold text-gray-900">{{ $aset->jumlah_barang }}</span>
+                            <span class="text-xs text-gray-500">({{ $aset->tipe_grup_v2 ?? $aset->tipe_grup }})</span>
+                        </div>
+                        @if(($aset->units_count ?? 0) > 0)
+                            <a href="{{ route('data-aset.show', $aset->id) }}#unit-per-barang" onclick="event.stopPropagation()"
+                               class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                               title="Lihat daftar {{ $aset->units_count }} unit & QR code">
+                                {{ $aset->units_count }} unit QR
+                            </a>
+                        @endif
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="text-sm text-gray-900 font-medium">{{ $aset->kondisi?->nama_kondisi ?? '-' }}</div>
@@ -58,6 +74,12 @@
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                            </a>
+                            <a href="{{ route('data-aset.units.print', $aset->id) }}" target="_blank"
+                               class="text-indigo-600 hover:text-indigo-800" title="Cetak QR per Unit">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                                 </svg>
                             </a>
                             @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('data-aset.edit'))

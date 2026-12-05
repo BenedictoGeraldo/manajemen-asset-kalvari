@@ -5,6 +5,23 @@
     $isTransaksiActive = request()->routeIs('transaksi.*');
     $isLaporanActive = request()->routeIs('laporan.*');
     $isPengaturanActive = request()->routeIs('user-management.*');
+    $isOwnerApprovalActive = request()->routeIs('persetujuan-pemilik.*');
+    $authUser = auth()->user();
+    $sidebarOwnerPending = 0;
+    $showOwnerApprovalMenu = false;
+    if ($authUser) {
+        if ($authUser->is_super_admin) {
+            $showOwnerApprovalMenu = true;
+            $sidebarOwnerPending = \App\Models\TransaksiOwnerApproval::where('status', \App\Models\TransaksiOwnerApproval::STATUS_PENDING)->count();
+        } else {
+            $sidebarOwnerPending = \App\Models\TransaksiOwnerApproval::where('pemilik_user_id', $authUser->id)
+                ->where('status', \App\Models\TransaksiOwnerApproval::STATUS_PENDING)
+                ->count();
+            $showOwnerApprovalMenu = $sidebarOwnerPending > 0
+                || \App\Models\DataAsetKolektif::where('pemilik_user_id', $authUser->id)->exists()
+                || \App\Models\TransaksiOwnerApproval::where('pemilik_user_id', $authUser->id)->exists();
+        }
+    }
 @endphp
 
 <aside id="sidebar"
@@ -49,6 +66,7 @@
                 <span x-show="!sidebarMinimized" class="ml-3 whitespace-nowrap">Dashboard</span>
             </a>
             @endif
+
 
             @if(auth()->user()->is_super_admin || auth()->user()->hasAnyPermission(['master.kategori.view', 'master.lokasi.view', 'master.kondisi.view', 'master.pengelola.view', 'master.departments.view']))
             <div class="relative" x-data="{ open: {{ $isMasterActive ? 'true' : 'false' }} }">
@@ -119,6 +137,25 @@
                class="nav-link flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors duration-150 {{ $isDataAsetActive ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 <span x-show="!sidebarMinimized" class="ml-3 whitespace-nowrap">Data Aset</span>
+            </a>
+            @endif
+
+            @if($showOwnerApprovalMenu)
+            <a href="{{ route('persetujuan-pemilik.index') }}" data-navigate data-route="persetujuan-pemilik"
+               :class="sidebarMinimized ? 'justify-center' : 'justify-between'"
+               class="nav-link flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors duration-150 {{ $isOwnerApprovalActive ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}"
+               :title="sidebarMinimized ? 'Persetujuan Pemilik' : ''">
+                <div class="flex items-center">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span x-show="!sidebarMinimized" class="ml-3 whitespace-nowrap">Izin Pemilik</span>
+                </div>
+                @if($sidebarOwnerPending > 0)
+                    <span x-show="!sidebarMinimized" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-white">
+                        {{ $sidebarOwnerPending }}
+                    </span>
+                @endif
             </a>
             @endif
 

@@ -513,7 +513,7 @@
             </div>
         </div>
 
-
+        @include('data-aset.partials.ownership-fields', ['aset' => $aset, 'users' => $users])
 
         <!-- Actions -->
         <div class="flex justify-end space-x-4">

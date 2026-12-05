@@ -58,6 +58,11 @@
             <div class="text-center mb-6">
                 <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight leading-tight mb-1">{{ $aset->nama_aset }}</h1>
                 <p class="text-sm font-medium text-gray-500">{{ $aset->kode_aset ?? 'Tanpa Kode' }}</p>
+                @if($aset->isMilikPribadi())
+                    <span class="inline-flex mt-2 items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        Milik Pribadi / Titipan
+                    </span>
+                @endif
             </div>
 
             <!-- Details List -->

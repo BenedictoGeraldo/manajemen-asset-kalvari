@@ -6,14 +6,18 @@ use App\Services\DataAsetService;
 use App\Services\MasterDataService;
 use App\Http\Requests\StoreDataAsetRequest;
 use App\Http\Requests\UpdateDataAsetRequest;
+use App\Exports\DataAsetTemplateExport;
 use App\Imports\DataAsetImport;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Models\Department;
+use App\Http\Controllers\Concerns\AuthorizesAsetDepartment;
 
 class DataAsetKolektifController extends Controller
 {
+    use AuthorizesAsetDepartment;
+
     protected $dataAsetService;
     protected $masterDataService;
 
@@ -115,7 +119,25 @@ class DataAsetKolektifController extends Controller
             abort(403, 'Anda tidak memiliki akses ke aset ini.');
         }
 
-        return view('data-aset.show', compact('aset'));
+        // Aset lama (dibuat sebelum fitur QR per unit) belum punya unit -> buatkan sekarang
+        if ((int) $aset->jumlah_barang > 0 && !$aset->units()->exists()) {
+            $this->dataAsetService->syncUnits($aset);
+        }
+
+        $units = $aset->units()
+            ->with('kondisi')
+            ->select(['id', 'data_aset_kolektif_id', 'kode_unit', 'nomor_urut', 'kondisi_id', 'status', 'catatan_khusus'])
+            ->selectRaw('(gambar_unit_base64 IS NOT NULL) as punya_foto_khusus')
+            ->orderBy('nomor_urut')
+            ->paginate(25, ['*'], 'unit_page')
+            ->withQueryString();
+
+        $unitStatusSummary = $aset->units()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return view('data-aset.show', compact('aset', 'units', 'unitStatusSummary'));
     }
 
     public function create()
@@ -128,6 +150,7 @@ class DataAsetKolektifController extends Controller
         $kondisis = $this->masterDataService->getActiveKondisis();
         $pengelolas = $this->masterDataService->getActivePengelolas();
         $departments = $this->masterDataService->getDepartmentOptions();
+        $users = \App\Models\User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email']);
 
         if ($user && $user->isAdminDivisi()) {
             $dept = $user->department;
@@ -139,7 +162,7 @@ class DataAsetKolektifController extends Controller
             }
         }
 
-        return view('data-aset.create', compact('kategoris', 'lokasis', 'kondisis', 'pengelolas', 'departments'));
+        return view('data-aset.create', compact('kategoris', 'lokasis', 'kondisis', 'pengelolas', 'departments', 'users'));
     }
 
     public function store(StoreDataAsetRequest $request)
@@ -216,9 +239,11 @@ class DataAsetKolektifController extends Controller
             }
         }
 
+        $users = \App\Models\User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email']);
+
         return view('data-aset.edit', compact(
             'aset', 'kategoris', 'lokasis', 'kondisis', 'pengelolas', 
-            'departments'
+            'departments', 'users'
         ));
     }
 
@@ -363,30 +388,8 @@ class DataAsetKolektifController extends Controller
 
     public function downloadTemplate()
     {
-        $headers = [
-            'nama_aset', 'kategori', 'deskripsi_aset', 'ukuran', 'deskripsi_ukuran_bentuk',
-            'lokasi', 'kegunaan', 'keterangan_kegunaan', 'jumlah_barang', 'tipe_grup',
-            'keterangan_tipe_grup', 'nilai_budget', 'sumber_dana', 'keterangan_budget',
-            'pengelola', 'tahun_pengadaan', 'nilai_pengadaan_total', 'nilai_pengadaan_per_unit',
-            'kondisi', 'catatan', 'departemen',
-        ];
-
-        $rows = collect([$headers]);
-
         return Excel::download(
-            new class($rows) implements \Maatwebsite\Excel\Concerns\FromCollection, \Maatwebsite\Excel\Concerns\WithHeadings {
-                public function __construct(private $rows) {}
-                public function collection(): \Illuminate\Support\Enumerable { return $this->rows; }
-                public function headings(): array {
-                    return [
-                        'nama_aset', 'kategori', 'deskripsi_aset', 'ukuran', 'deskripsi_ukuran_bentuk',
-                        'lokasi', 'kegunaan', 'keterangan_kegunaan', 'jumlah_barang', 'tipe_grup',
-                        'keterangan_tipe_grup', 'nilai_budget', 'sumber_dana', 'keterangan_budget',
-                        'pengelola', 'tahun_pengadaan', 'nilai_pengadaan_total', 'nilai_pengadaan_per_unit',
-                        'kondisi', 'catatan', 'departemen',
-                    ];
-                }
-            },
+            new DataAsetTemplateExport(),
             'template-import-aset.xlsx'
         );
     }
@@ -397,31 +400,5 @@ class DataAsetKolektifController extends Controller
         $encoded = base64_encode(file_get_contents($file->getRealPath()));
 
         return "data:{$mimeType};base64,{$encoded}";
-    }
-
-    private function canAccessDepartmentId(\App\Models\User $user, int $departmentId): bool
-    {
-        if ($user->is_super_admin) {
-            return true;
-        }
-
-        if (!$user->isAdminDivisi()) {
-            return true;
-        }
-
-        // Admin divisi boleh akses departemennya dan sub-departemen di bawahnya
-        if (!$user->department_id) return false;
-
-        if ((int) $user->department_id === (int) $departmentId) {
-            return true;
-        }
-
-        // Check if the target department is a child of the user's department
-        $targetDept = \App\Models\Department::find($departmentId);
-        if ($targetDept && (int) $targetDept->parent_id === (int) $user->department_id) {
-            return true;
-        }
-
-        return false;
     }
 }

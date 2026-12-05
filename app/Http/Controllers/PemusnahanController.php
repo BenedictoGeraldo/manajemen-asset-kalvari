@@ -24,7 +24,12 @@ class PemusnahanController extends Controller
 
     public function create()
     {
-        $asets = DataAsetKolektif::where('is_active', true)->get();
+        $asets = DataAsetKolektif::where('is_active', true)
+            ->where(function ($q) {
+                $q->whereNull('status_kepemilikan')
+                    ->orWhere('status_kepemilikan', '!=', DataAsetKolektif::KEPEMILIKAN_PRIBADI);
+            })
+            ->get();
         return view('transaksi.pemusnahan.create', compact('asets'));
     }
 
@@ -43,6 +48,12 @@ class PemusnahanController extends Controller
         ]);
 
         $aset = DataAsetKolektif::findOrFail($request->aset_id);
+
+        if ($aset->isMilikPribadi()) {
+            return back()
+                ->with('error', 'Aset milik pribadi (titipan) tidak dapat dimusnahkan. Silakan kembalikan ke pemilik dan nonaktifkan aset.')
+                ->withInput();
+        }
 
         if ($aset->jumlah_barang < $request->jumlah_dimusnahkan) {
             return back()->with('error', 'Jumlah barang yang dimusnahkan melebihi stok yang ada.')->withInput();

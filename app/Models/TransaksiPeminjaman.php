@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasAuditColumns;
+use App\Traits\HasOwnerApprovals;
 
 class TransaksiPeminjaman extends Model
 {
-    use HasFactory, SoftDeletes, HasAuditColumns;
+    use HasFactory, SoftDeletes, HasAuditColumns, HasOwnerApprovals;
 
     protected $table = 'transaksi_peminjaman';
 

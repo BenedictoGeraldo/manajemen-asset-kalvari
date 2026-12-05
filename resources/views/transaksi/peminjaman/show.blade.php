@@ -23,13 +23,20 @@
             </a>
 
             @if((auth()->user()->is_super_admin || auth()->user()->hasPermission('transaksi.peminjaman.approve')) && in_array($peminjaman->status, [\App\Enums\PeminjamanStatus::DRAFT, \App\Enums\PeminjamanStatus::DIAJUKAN]))
+            @php $waitingOwnerApproval = $peminjaman->hasPendingOwnerApproval(); @endphp
             <button type="button"
-                    @click="$dispatch('approve-modal', { id: {{ $peminjaman->id }}, nomor: '{{ $peminjaman->nomor_peminjaman }}' })"
-                    class="btn-export-sm">
+                    @if($waitingOwnerApproval)
+                        disabled
+                        title="Menunggu izin pemilik aset pribadi (Tahap 1) terlebih dahulu"
+                        class="btn-export-sm opacity-50 cursor-not-allowed"
+                    @else
+                        @click="$dispatch('approve-modal', { id: {{ $peminjaman->id }}, nomor: '{{ $peminjaman->nomor_peminjaman }}' })"
+                        class="btn-export-sm"
+                    @endif>
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                 </svg>
-                Setujui
+                {{ $waitingOwnerApproval ? 'Menunggu Izin Pemilik' : 'Setujui' }}
             </button>
 
             <button type="button"
@@ -63,6 +70,8 @@
             @endif
         </div>
     </div>
+
+    <x-owner-approval-panel :transaction="$peminjaman" />
 
     <div class="bg-white rounded-lg shadow p-6 mb-6">
         <div class="mb-4 pb-4 border-b">

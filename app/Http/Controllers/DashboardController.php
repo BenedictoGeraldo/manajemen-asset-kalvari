@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MasterKategori;
 use App\Models\MasterLokasi;
+use App\Models\TransaksiOwnerApproval;
 use App\Services\DataAsetService;
 
 class DashboardController extends Controller
@@ -41,17 +42,28 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        $user = auth()->user();
+        $pendingOwnerApprovalsCount = 0;
+        if ($user) {
+            $pendingOwnerApprovalsCount = $user->is_super_admin
+                ? TransaksiOwnerApproval::where('status', TransaksiOwnerApproval::STATUS_PENDING)->count()
+                : TransaksiOwnerApproval::where('pemilik_user_id', $user->id)
+                    ->where('status', TransaksiOwnerApproval::STATUS_PENDING)
+                    ->count();
+        }
+
         return view('dashboard', [
-            'totalAset'          => $stats['total_aset'],
-            'totalNilai'         => $stats['total_nilai'],
-            'totalRecord'        => $stats['total_record'],
-            'totalKategori'      => $totalKategori,
-            'totalLokasi'        => $totalLokasi,
-            'asetTerbaru'        => $asetTerbaru,
-            'distribusiKondisi'  => $stats['distribusi_kondisi'],
-            'distribusiKategori' => $stats['distribusi_kategori'],
-            'trendLabels'        => $trend['labels'],
-            'trendValues'        => $trend['values'],
+            'totalAset'                  => $stats['total_aset'],
+            'totalNilai'                 => $stats['total_nilai'],
+            'totalRecord'                => $stats['total_record'],
+            'totalKategori'              => $totalKategori,
+            'totalLokasi'                => $totalLokasi,
+            'asetTerbaru'                => $asetTerbaru,
+            'distribusiKondisi'          => $stats['distribusi_kondisi'],
+            'distribusiKategori'         => $stats['distribusi_kategori'],
+            'trendLabels'                => $trend['labels'],
+            'trendValues'                => $trend['values'],
+            'pendingOwnerApprovalsCount' => $pendingOwnerApprovalsCount,
         ]);
     }
 }

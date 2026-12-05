@@ -13,6 +13,14 @@ class DataAsetKolektif extends Model
 
     protected $table = 'data_aset_kolektif';
 
+    public const KEPEMILIKAN_GEREJA = 'milik_gereja';
+    public const KEPEMILIKAN_PRIBADI = 'milik_pribadi';
+
+    public const KEPEMILIKAN_LABELS = [
+        self::KEPEMILIKAN_GEREJA => 'Milik Gereja',
+        self::KEPEMILIKAN_PRIBADI => 'Milik Pribadi (Titipan)',
+    ];
+
     protected $fillable = [
         'nama_aset',
         'kategori_id',
@@ -34,6 +42,10 @@ class DataAsetKolektif extends Model
         'sumber_dana',
         'keterangan_budget',
         'pengelola_id',
+        'status_kepemilikan',
+        'pemilik_user_id',
+        'nama_pemilik',
+        'kontak_pemilik',
         'tahun_pengadaan',
         'nilai_pengadaan_total',
         'nilai_pengadaan_per_unit',
@@ -80,6 +92,19 @@ class DataAsetKolektif extends Model
         return $this->belongsTo(MasterPengelola::class, 'pengelola_id');
     }
 
+    public function pemilik()
+    {
+        return $this->belongsTo(User::class, 'pemilik_user_id');
+    }
+
+    /**
+     * Unit-unit fisik dari aset ini (masing-masing punya QR code sendiri).
+     */
+    public function units()
+    {
+        return $this->hasMany(DataAsetUnit::class, 'data_aset_kolektif_id');
+    }
+
     // Scopes
     public function scopeActive($query)
     {
@@ -110,5 +135,28 @@ class DataAsetKolektif extends Model
     public function getNilaiPerUnitFormattedAttribute()
     {
         return 'Rp ' . number_format((float) $this->nilai_pengadaan_per_unit, 0, ',', '.');
+    }
+
+    public function isMilikPribadi(): bool
+    {
+        return ($this->status_kepemilikan ?? self::KEPEMILIKAN_GEREJA) === self::KEPEMILIKAN_PRIBADI;
+    }
+
+    public function getKepemilikanLabelAttribute(): string
+    {
+        return self::KEPEMILIKAN_LABELS[$this->status_kepemilikan ?? self::KEPEMILIKAN_GEREJA] ?? 'Milik Gereja';
+    }
+
+    public function getNamaPemilikTampilAttribute(): string
+    {
+        if (!empty($this->nama_pemilik)) {
+            return $this->nama_pemilik;
+        }
+
+        if ($this->relationLoaded('pemilik') && $this->pemilik) {
+            return $this->pemilik->name;
+        }
+
+        return 'Pemilik Pribadi';
     }
 }

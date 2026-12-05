@@ -29,13 +29,16 @@
             @endif
 
             @if((auth()->user()->is_super_admin || auth()->user()->hasPermission('transaksi.mutasi_aset.approve')) && in_array($mutasi->status, ['draft', 'diajukan']))
+                @php $waitingOwnerApproval = $mutasi->hasPendingOwnerApproval(); @endphp
                 <form action="{{ route('transaksi.mutasi_aset.approve', $mutasi->id) }}" method="POST" class="inline-flex">
                     @csrf
-                    <button type="submit" class="btn-export-sm">
+                    <button type="submit"
+                            @if($waitingOwnerApproval) disabled title="Menunggu izin pemilik aset pribadi (Tahap 1) terlebih dahulu" @endif
+                            class="btn-export-sm {{ $waitingOwnerApproval ? 'opacity-50 cursor-not-allowed' : '' }}">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>
-                        Setujui
+                        {{ $waitingOwnerApproval ? 'Menunggu Izin Pemilik' : 'Setujui' }}
                     </button>
                 </form>
 
@@ -81,6 +84,8 @@
             {{ session('error') }}
         </div>
     @endif
+
+    <x-owner-approval-panel :transaction="$mutasi" />
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Main Content (2/3) -->

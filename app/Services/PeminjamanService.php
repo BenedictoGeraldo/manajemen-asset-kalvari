@@ -54,6 +54,9 @@ class PeminjamanService
             'approver',
             'handoverBy',
             'returnedBy',
+            'ownerApprovals.aset:id,kode_aset,nama_aset,status_kepemilikan,nama_pemilik,kontak_pemilik',
+            'ownerApprovals.pemilikUser:id,name',
+            'ownerApprovals.approver:id,name',
         ])->findOrFail($id);
     }
 
@@ -99,7 +102,12 @@ class PeminjamanService
                         ]);
                     }
 
-                    return $peminjaman->load('items');
+                    app(OwnerApprovalService::class)->syncForTransaction(
+                        $peminjaman,
+                        collect($items)->pluck('data_aset_kolektif_id')->all()
+                    );
+
+                    return $peminjaman->load('items', 'ownerApprovals');
                 });
             } catch (QueryException $e) {
                 if (!$this->isDuplicateNomorPeminjamanException($e) || $attempt === $maxAttempts) {
@@ -139,7 +147,12 @@ class PeminjamanService
                 ]);
             }
 
-            return $peminjaman->load('items');
+            app(OwnerApprovalService::class)->syncForTransaction(
+                $peminjaman,
+                collect($items)->pluck('data_aset_kolektif_id')->all()
+            );
+
+            return $peminjaman->load('items', 'ownerApprovals');
         });
     }
 
@@ -166,6 +179,9 @@ class PeminjamanService
             if (!in_array($peminjaman->status, [\App\Enums\PeminjamanStatus::DRAFT, \App\Enums\PeminjamanStatus::DIAJUKAN], true)) {
                 throw new \RuntimeException('Status transaksi tidak dapat disetujui.');
             }
+
+            // Tahap 1 harus selesai dulu jika ada aset milik pribadi
+            app(OwnerApprovalService::class)->ensureReadyForAdminApproval($peminjaman);
 
             $peminjaman->update([
                 'status' => \App\Enums\PeminjamanStatus::DISETUJUI,
@@ -362,10 +378,14 @@ class PeminjamanService
         $date = date_create($tanggal);
         $prefix = 'PMJ-' . date_format($date, 'Ym');
 
+        $sequenceExpr = DB::getDriverName() === 'sqlite'
+            ? 'COALESCE(MAX(CAST(SUBSTR(nomor_peminjaman, -4) AS INTEGER)), 0) as max_sequence'
+            : 'COALESCE(MAX(CAST(RIGHT(nomor_peminjaman, 4) AS UNSIGNED)), 0) as max_sequence';
+
         $maxSequence = (int) TransaksiPeminjaman::withTrashed()
             ->where('nomor_peminjaman', 'like', $prefix . '-%')
             ->lockForUpdate()
-            ->selectRaw('COALESCE(MAX(CAST(RIGHT(nomor_peminjaman, 4) AS UNSIGNED)), 0) as max_sequence')
+            ->selectRaw($sequenceExpr)
             ->value('max_sequence');
 
         return sprintf('%s-%04d', $prefix, $maxSequence + 1);

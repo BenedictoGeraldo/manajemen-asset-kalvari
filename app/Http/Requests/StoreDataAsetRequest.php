@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreDataAsetRequest extends FormRequest
 {
@@ -40,6 +41,15 @@ class StoreDataAsetRequest extends FormRequest
             'sumber_dana' => 'nullable|string',
             'keterangan_budget' => 'nullable|string',
             'pengelola_id' => 'required|exists:master_pengelola,id',
+            'status_kepemilikan' => 'nullable|in:milik_gereja,milik_pribadi',
+            'pemilik_user_id' => 'nullable|integer|exists:users,id',
+            'nama_pemilik' => [
+                'nullable',
+                'string',
+                'max:150',
+                Rule::requiredIf(fn () => $this->input('status_kepemilikan') === 'milik_pribadi' && !$this->filled('pemilik_user_id')),
+            ],
+            'kontak_pemilik' => 'nullable|string|max:50',
             'tahun_pengadaan' => 'required|integer|min:1900|max:' . (date('Y') + 1),
             'nilai_pengadaan_total' => 'nullable|numeric|min:0',
             'nilai_pengadaan_per_unit' => 'nullable|numeric|min:0',
@@ -66,6 +76,10 @@ class StoreDataAsetRequest extends FormRequest
             'jumlah_barang' => 'jumlah barang',
             'tipe_grup' => 'tipe grup',
             'pengelola_id' => 'pengelola',
+            'status_kepemilikan' => 'status kepemilikan',
+            'pemilik_user_id' => 'akun pemilik',
+            'nama_pemilik' => 'nama pemilik',
+            'kontak_pemilik' => 'kontak pemilik',
             'tahun_pengadaan' => 'tahun pengadaan',
             'nilai_pengadaan_total' => 'nilai pengadaan total',
             'nilai_pengadaan_per_unit' => 'nilai pengadaan per unit',

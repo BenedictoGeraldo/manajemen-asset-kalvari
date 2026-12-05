@@ -51,6 +51,25 @@
 @endpush
 
 @section('content')
+@if(($pendingOwnerApprovalsCount ?? 0) > 0)
+<div class="mb-6 bg-amber-50 border border-amber-300 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-bold">!</div>
+        <div>
+            <p class="text-sm font-semibold text-amber-900">
+                Ada {{ $pendingOwnerApprovalsCount }} permintaan izin pemilik aset pribadi yang menunggu persetujuan
+            </p>
+            <p class="text-xs text-amber-800 mt-0.5">
+                Transaksi aset milik pribadi membutuhkan konfirmasi Tahap 1 sebelum dapat disetujui Admin.
+            </p>
+        </div>
+    </div>
+    <a href="{{ route('persetujuan-pemilik.index') }}" data-navigate class="btn-a-sm shrink-0">
+        Buka Persetujuan Pemilik
+    </a>
+</div>
+@endif
+
 <!-- Welcome Header -->
 <div class="mb-6 bg-white rounded-lg shadow p-6">
     <h1 class="text-2xl font-bold text-gray-800 mb-1">Dashboard PELITA</h1>
