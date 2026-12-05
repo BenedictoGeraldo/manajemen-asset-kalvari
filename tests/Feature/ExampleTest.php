@@ -16,4 +16,18 @@ class ExampleTest extends TestCase
 
         $response->assertRedirect('/login');
     }
+
+    public function test_csp_header_uses_custom_v3_preset_allowing_alpine_and_inline_styles(): void
+    {
+        config(['app.debug' => false]);
+
+        $response = $this->get('/');
+        $csp = (string) $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('https://cdn.jsdelivr.net', $csp);
+        $this->assertStringContainsString("'unsafe-inline'", $csp);
+        $this->assertStringContainsString("'unsafe-eval'", $csp);
+        $this->assertStringContainsString('data:', $csp);
+        $this->assertStringNotContainsString("'nonce-", $csp);
+    }
 }

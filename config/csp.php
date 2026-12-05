@@ -1,42 +1,72 @@
 <?php
 
+use App\Support\Csp\BasicPolicy;
+use Spatie\Csp\Nonce\RandomString;
+
 return [
 
     /*
-     * A policy will determine which CSP headers will be set. A valid CSP policy is
-     * any class that extends `Spatie\Csp\Policies\Policy`
+     * Presets will determine which CSP headers will be set. A valid CSP preset is
+     * any class that implements `Spatie\Csp\Preset`.
      */
-    'policy' => \App\Support\Csp\BasicPolicy::class,
+    'presets' => [
+        BasicPolicy::class,
+    ],
+
+    /**
+     * Register additional global CSP directives here.
+     */
+    'directives' => [
+        //
+    ],
 
     /*
-     * This policy which will be put in report only mode. This is great for testing out
-     * a new policy or changes to existing csp policy without breaking anything.
+     * These presets which will be put in a report-only policy.
      */
-    'report_only_policy' => '',
+    'report_only_presets' => [
+        //
+    ],
+
+    /**
+     * Register additional global report-only CSP directives here.
+     */
+    'report_only_directives' => [
+        //
+    ],
 
     /*
-     * All violations against the policy will be reported to this url.
-     * A great service you could use for this is https://report-uri.com/
-     *
-     * You can override this setting by calling `reportTo` on your policy.
+     * All violations against a policy will be reported to this url.
      */
     'report_uri' => env('CSP_REPORT_URI', ''),
+
+    'report_only_uri' => env('CSP_REPORT_ONLY_URI', ''),
+
+    'report_to' => env('CSP_REPORT_TO', ''),
+
+    'report_only_to' => env('CSP_REPORT_ONLY_TO', ''),
+
+    'reporting_endpoints' => [
+        //
+    ],
 
     /*
      * Headers will only be added if this setting is set to true.
      */
     'enabled' => env('CSP_ENABLED', true),
 
+    /**
+     * Headers will be added when Vite is hot reloading.
+     */
+    'enabled_while_hot_reloading' => env('CSP_ENABLED_WHILE_HOT_RELOADING', false),
+
     /*
      * The class responsible for generating the nonces used in inline tags and headers.
      */
-    'nonce_generator' => Spatie\Csp\Nonce\RandomString::class,
+    'nonce_generator' => RandomString::class,
 
     /*
-     * Set to false to disable automatic nonce generation and handling.
-     * This is useful when you want to use 'unsafe-inline' for scripts/styles
-     * and cannot add inline nonces. 
-     * Note that this will make your CSP policy less secure.
+     * Disabled because this application currently uses 'unsafe-inline' for
+     * Alpine.js and inline Blade styles/scripts.
      */
-    'nonce_enabled' => env('CSP_NONCE_ENABLED', true),
+    'nonce_enabled' => env('CSP_NONCE_ENABLED', false),
 ];
