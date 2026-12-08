@@ -23,6 +23,7 @@
             <h3 class="text-lg font-semibold text-gray-800">Daftar User</h3>
             <p class="text-sm text-gray-600 mt-1">Kelola user dan hak akses per user</p>
         </div>
+        @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('user-management.create'))
         <a href="{{ route('user-management.create') }}" data-navigate
            class="btn-a-sm">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -30,6 +31,7 @@
             </svg>
             Tambah User
         </a>
+        @endif
     </div>
 
     <!-- Table -->
@@ -74,7 +76,7 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            @if($user->is_super_admin)
+                            @if($user->canAccessAllDepartments())
                                 <span class="text-green-600 font-medium">Semua Divisi</span>
                             @else
                                 <span class="text-gray-900 font-medium">{{ $user->department ? $user->department->name : '-' }}</span>
@@ -92,11 +94,13 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('user-management.edit'))
                             <a href="{{ route('user-management.edit', $user) }}" data-navigate
                                class="text-blue-600 hover:text-blue-900 mr-3">
                                 Edit
                             </a>
-                            @if($user->id !== auth()->id())
+                            @endif
+                            @if($user->id !== auth()->id() && (auth()->user()->is_super_admin || auth()->user()->hasPermission('user-management.delete')))
                             <form action="{{ route('user-management.destroy', $user) }}" method="POST" class="inline"
                                   onsubmit="return confirm('Apakah Anda yakin ingin menghapus user ini?')">
                                 @csrf

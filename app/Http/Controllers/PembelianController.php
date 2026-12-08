@@ -30,7 +30,7 @@ class PembelianController extends Controller
             'per_page' => $request->input('per_page', 10),
         ];
 
-        if (!$user->is_super_admin) {
+        if (!$user->canAccessAllDepartments()) {
             $allowedDepartmentIds = $this->getAllowedDepartmentIds($user);
             $filters['allowed_department_ids'] = $allowedDepartmentIds;
         }
@@ -188,7 +188,7 @@ class PembelianController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->is_super_admin) {
+        if ($user->canAccessAllDepartments()) {
             return;
         }
 
@@ -203,7 +203,7 @@ class PembelianController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->is_super_admin) {
+        if ($user->canAccessAllDepartments()) {
             return true;
         }
 
@@ -214,7 +214,7 @@ class PembelianController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->is_super_admin) {
+        if ($user->canAccessAllDepartments()) {
             return true;
         }
 

@@ -31,7 +31,7 @@ class PemeliharaanController extends Controller
 
         $user = auth()->user();
 
-        if ($user->is_super_admin) {
+        if ($user->canAccessAllDepartments()) {
             // no filter � lihat semua record
         } elseif ($user->isAdminDivisi()) {
             $filters['department_id'] = $user->department_id;
@@ -222,7 +222,7 @@ class PemeliharaanController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->is_super_admin) {
+        if ($user->canAccessAllDepartments()) {
             return;
         }
 

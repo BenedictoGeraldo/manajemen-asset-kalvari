@@ -3,15 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Exports\LaporanDataAsetExport;
+use App\Exports\LaporanPemusnahanExport;
 use App\Exports\LaporanTransaksiPembelianExport;
 use App\Exports\TransaksiMutasiAsetExport;
 use App\Models\DataAsetKolektif;
-use App\Models\TransaksiPembelian;
 use App\Models\TransaksiMutasiAset;
+use App\Models\TransaksiPembelian;
 use App\Models\TransaksiPemusnahan;
 use App\Services\MasterDataService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 class LaporanController extends Controller
@@ -30,7 +32,10 @@ class LaporanController extends Controller
             'status' => $request->input('status'),
         ];
 
-        $laporanAset = $this->buildDataAsetQuery($filters)
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanAset = $this->buildDataAsetQuery($filters, $allowedDepartmentIds)
             ->paginate(10)
             ->appends($request->query());
 
@@ -38,7 +43,9 @@ class LaporanController extends Controller
         $lokasis = $this->masterDataService->getActiveLokasis();
         $kondisis = $this->masterDataService->getActiveKondisis();
 
-        return view('laporan.data-aset.index', compact('laporanAset', 'filters', 'kategoris', 'lokasis', 'kondisis'));
+        return view('laporan.data-aset.index', compact(
+            'laporanAset', 'filters', 'kategoris', 'lokasis', 'kondisis', 'divisionScopeLabel'
+        ));
     }
 
     public function exportDataAset(Request $request, string $format)
@@ -51,15 +58,18 @@ class LaporanController extends Controller
             'status' => $request->input('status'),
         ];
 
-        $laporanAset = $this->buildDataAsetQuery($filters)->get();
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanAset = $this->buildDataAsetQuery($filters, $allowedDepartmentIds)->get();
 
         $extension = $format === 'csv' ? 'csv' : 'xlsx';
         $writerType = $extension === 'csv'
             ? \Maatwebsite\Excel\Excel::CSV
             : \Maatwebsite\Excel\Excel::XLSX;
-        $filename = 'laporan-data-aset-' . now()->format('Ymd-His') . '.' . $extension;
+        $filename = $this->buildFilename('laporan-data-aset', $divisionScopeLabel, $extension);
 
-        return Excel::download(new LaporanDataAsetExport($laporanAset), $filename, $writerType);
+        return Excel::download(new LaporanDataAsetExport($laporanAset, $divisionScopeLabel), $filename, $writerType);
     }
 
     public function mutasiAset(Request $request)
@@ -70,11 +80,14 @@ class LaporanController extends Controller
             'jenis' => $request->input('jenis'),
         ];
 
-        $laporanMutasi = $this->buildMutasiAsetQuery($filters)
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanMutasi = $this->buildMutasiAsetQuery($filters, $allowedDepartmentIds)
             ->paginate(10)
             ->appends($request->query());
 
-        return view('laporan.mutasi-aset.index', compact('laporanMutasi', 'filters'));
+        return view('laporan.mutasi-aset.index', compact('laporanMutasi', 'filters', 'divisionScopeLabel'));
     }
 
     public function exportMutasiAset(Request $request, string $format)
@@ -85,15 +98,18 @@ class LaporanController extends Controller
             'jenis' => $request->input('jenis'),
         ];
 
-        $laporanMutasi = $this->buildMutasiAsetQuery($filters)->get();
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanMutasi = $this->buildMutasiAsetQuery($filters, $allowedDepartmentIds)->get();
 
         $extension = $format === 'csv' ? 'csv' : 'xlsx';
         $writerType = $extension === 'csv'
             ? \Maatwebsite\Excel\Excel::CSV
             : \Maatwebsite\Excel\Excel::XLSX;
-        $filename = 'laporan-mutasi-aset-' . now()->format('Ymd-His') . '.' . $extension;
+        $filename = $this->buildFilename('laporan-mutasi-aset', $divisionScopeLabel, $extension);
 
-        return Excel::download(new TransaksiMutasiAsetExport($laporanMutasi), $filename, $writerType);
+        return Excel::download(new TransaksiMutasiAsetExport($laporanMutasi, $divisionScopeLabel), $filename, $writerType);
     }
 
     public function pembelian(Request $request)
@@ -103,11 +119,14 @@ class LaporanController extends Controller
             'status' => $request->input('status'),
         ];
 
-        $laporanPembelian = $this->buildPembelianQuery($filters)
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanPembelian = $this->buildPembelianQuery($filters, $allowedDepartmentIds)
             ->paginate(10)
             ->appends($request->query());
 
-        return view('laporan.pembelian.index', compact('laporanPembelian', 'filters'));
+        return view('laporan.pembelian.index', compact('laporanPembelian', 'filters', 'divisionScopeLabel'));
     }
 
     public function exportPembelian(Request $request, string $format)
@@ -117,15 +136,18 @@ class LaporanController extends Controller
             'status' => $request->input('status'),
         ];
 
-        $laporanPembelian = $this->buildPembelianQuery($filters)->get();
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanPembelian = $this->buildPembelianQuery($filters, $allowedDepartmentIds)->get();
 
         $extension = $format === 'csv' ? 'csv' : 'xlsx';
         $writerType = $extension === 'csv'
             ? \Maatwebsite\Excel\Excel::CSV
             : \Maatwebsite\Excel\Excel::XLSX;
-        $filename = 'laporan-pembelian-' . now()->format('Ymd-His') . '.' . $extension;
+        $filename = $this->buildFilename('laporan-pembelian', $divisionScopeLabel, $extension);
 
-        return Excel::download(new LaporanTransaksiPembelianExport($laporanPembelian), $filename, $writerType);
+        return Excel::download(new LaporanTransaksiPembelianExport($laporanPembelian, $divisionScopeLabel), $filename, $writerType);
     }
 
     public function pemusnahan(Request $request)
@@ -135,13 +157,16 @@ class LaporanController extends Controller
             'metode_pemusnahan' => $request->input('metode_pemusnahan'),
         ];
 
-        $laporanPemusnahan = $this->buildPemusnahanQuery($filters)
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanPemusnahan = $this->buildPemusnahanQuery($filters, $allowedDepartmentIds)
             ->paginate(10)
             ->appends($request->query());
 
         $metodeList = TransaksiPemusnahan::METODE_LIST;
 
-        return view('laporan.pemusnahan.index', compact('laporanPemusnahan', 'filters', 'metodeList'));
+        return view('laporan.pemusnahan.index', compact('laporanPemusnahan', 'filters', 'metodeList', 'divisionScopeLabel'));
     }
 
     public function exportPemusnahan(Request $request, string $format)
@@ -151,32 +176,54 @@ class LaporanController extends Controller
             'metode_pemusnahan' => $request->input('metode_pemusnahan'),
         ];
 
-        $laporanPemusnahan = $this->buildPemusnahanQuery($filters)->get();
+        $allowedDepartmentIds = auth()->user()?->getAllowedDepartmentIds();
+        $divisionScopeLabel = auth()->user()?->getDivisionScopeLabel();
+
+        $laporanPemusnahan = $this->buildPemusnahanQuery($filters, $allowedDepartmentIds)->get();
 
         $extension = $format === 'csv' ? 'csv' : 'xlsx';
         $writerType = $extension === 'csv'
             ? \Maatwebsite\Excel\Excel::CSV
             : \Maatwebsite\Excel\Excel::XLSX;
-        $filename = 'laporan-pemusnahan-' . now()->format('Ymd-His') . '.' . $extension;
+        $filename = $this->buildFilename('laporan-pemusnahan', $divisionScopeLabel, $extension);
 
-        return Excel::download(new \App\Exports\LaporanPemusnahanExport($laporanPemusnahan), $filename, $writerType);
+        return Excel::download(new LaporanPemusnahanExport($laporanPemusnahan, $divisionScopeLabel), $filename, $writerType);
     }
 
-    private function buildPemusnahanQuery(array $filters): Builder
+    private function buildFilename(string $base, ?string $divisionScopeLabel, string $extension): string
+    {
+        $divPart = $divisionScopeLabel ? ('-divisi-' . Str::slug($divisionScopeLabel)) : '';
+
+        return $base . $divPart . '-' . now()->format('Ymd-His') . '.' . $extension;
+    }
+
+    private function buildPemusnahanQuery(array $filters, ?array $allowedDepartmentIds = null): Builder
     {
         $search = trim((string) ($filters['search'] ?? ''));
 
-        return TransaksiPemusnahan::query()
-            ->with(['aset:id,kode_aset,nama_aset'])
+        $query = TransaksiPemusnahan::query()
+            ->with(['aset:id,kode_aset,nama_aset,department_id']);
+
+        if (is_array($allowedDepartmentIds)) {
+            if (empty($allowedDepartmentIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('aset', fn (Builder $q) => $q->whereIn('department_id', $allowedDepartmentIds));
+            }
+        }
+
+        return $query
             ->when($search !== '', function (Builder $query) use ($search) {
-                $query->whereHas('aset', function (Builder $asetQuery) use ($search) {
-                    $asetQuery->where('nama_aset', 'like', "%{$search}%")
-                        ->orWhere('kode_aset', 'like', "%{$search}%");
-                })
-                ->orWhere('kode_transaksi', 'like', "%{$search}%")
-                ->orWhere('alasan_pemusnahan', 'like', "%{$search}%")
-                ->orWhere('metode_pemusnahan', 'like', "%{$search}%")
-                ->orWhere('penanggung_jawab', 'like', "%{$search}%");
+                $query->where(function (Builder $sub) use ($search) {
+                    $sub->whereHas('aset', function (Builder $asetQuery) use ($search) {
+                        $asetQuery->where('nama_aset', 'like', "%{$search}%")
+                            ->orWhere('kode_aset', 'like', "%{$search}%");
+                    })
+                    ->orWhere('kode_transaksi', 'like', "%{$search}%")
+                    ->orWhere('alasan_pemusnahan', 'like', "%{$search}%")
+                    ->orWhere('metode_pemusnahan', 'like', "%{$search}%")
+                    ->orWhere('penanggung_jawab', 'like', "%{$search}%");
+                });
             })
             ->when($filters['metode_pemusnahan'] ?? null, function (Builder $query, $metode) {
                 $query->where('metode_pemusnahan', $metode);
@@ -184,17 +231,33 @@ class LaporanController extends Controller
             ->orderByDesc('tanggal_pemusnahan');
     }
 
-    private function buildDataAsetQuery(array $filters): Builder
+    private function buildDataAsetQuery(array $filters, ?array $allowedDepartmentIds = null): Builder
     {
         $search = trim((string) ($filters['search'] ?? ''));
 
-        return DataAsetKolektif::query()
-            ->with([
-                'kategori:id,nama_kategori', 
-                'lokasi:id,nama_lokasi,sub_lokasi', 
-                'kondisi:id,nama_kondisi', 
-                'pengelola:id,nama_pengelola'
+        $query = DataAsetKolektif::query()
+            ->select([
+                'id', 'kode_aset', 'nama_aset', 'kategori_id', 'department_id',
+                'lokasi_id', 'kondisi_id', 'pengelola_id', 'jumlah_barang',
+                'tahun_pengadaan', 'nilai_pengadaan_per_unit', 'nilai_pengadaan_total',
+                'status_kepemilikan', 'is_active', 'created_at',
             ])
+            ->with([
+                'kategori:id,nama_kategori',
+                'lokasi:id,nama_lokasi,sub_lokasi',
+                'kondisi:id,nama_kondisi',
+                'pengelola:id,nama_pengelola',
+            ]);
+
+        if (is_array($allowedDepartmentIds)) {
+            if (empty($allowedDepartmentIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('department_id', $allowedDepartmentIds);
+            }
+        }
+
+        return $query
             ->when($search !== '', function (Builder $query) use ($search) {
                 $query->where(function (Builder $subQuery) use ($search) {
                     $subQuery->where('nama_aset', 'like', "%{$search}%")
@@ -226,15 +289,35 @@ class LaporanController extends Controller
             ->orderBy('kode_aset');
     }
 
-    private function buildMutasiAsetQuery(array $filters): Builder
+    private function buildMutasiAsetQuery(array $filters, ?array $allowedDepartmentIds = null): Builder
     {
-        return TransaksiMutasiAset::query()
+        $query = TransaksiMutasiAset::query()
             ->with([
-                'aset:id,kode_aset,nama_aset', 
-                'lokasiLama:id,nama_lokasi,sub_lokasi', 
-                'lokasiBaru:id,nama_lokasi,sub_lokasi'
-            ])
-            ->search($filters['search'] ?? null)
+                'aset:id,kode_aset,nama_aset,department_id',
+                'lokasiLama:id,nama_lokasi,sub_lokasi',
+                'lokasiBaru:id,nama_lokasi,sub_lokasi',
+            ]);
+
+        if (is_array($allowedDepartmentIds)) {
+            if (empty($allowedDepartmentIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('aset', fn (Builder $q) => $q->whereIn('department_id', $allowedDepartmentIds));
+            }
+        }
+
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        return $query
+            ->when($search !== '', function (Builder $q) use ($search) {
+                $q->where(function (Builder $sub) use ($search) {
+                    $sub->where('nomor_mutasi', 'like', "%{$search}%")
+                        ->orWhereHas('aset', function (Builder $asetQ) use ($search) {
+                            $asetQ->where('nama_aset', 'like', "%{$search}%")
+                                ->orWhere('kode_aset', 'like', "%{$search}%");
+                        });
+                });
+            })
             ->when($filters['status'] ?? null, function (Builder $query, $status) {
                 $query->where('status', $status);
             })
@@ -245,10 +328,20 @@ class LaporanController extends Controller
             ->orderByDesc('created_at');
     }
 
-    private function buildPembelianQuery(array $filters): Builder
+    private function buildPembelianQuery(array $filters, ?array $allowedDepartmentIds = null): Builder
     {
-        return TransaksiPembelian::query()
-            ->withCount('items')
+        $query = TransaksiPembelian::query()
+            ->withCount('items');
+
+        if (is_array($allowedDepartmentIds)) {
+            if (empty($allowedDepartmentIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('department_id', $allowedDepartmentIds);
+            }
+        }
+
+        return $query
             ->search($filters['search'] ?? null)
             ->when($filters['status'] ?? null, function (Builder $query, $status) {
                 $query->where('status', $status);

@@ -354,7 +354,7 @@ class DataAsetKolektifController extends Controller
         ]);
 
         try {
-            $import = new DataAsetImport();
+            $import = new DataAsetImport(auth()->user());
             Excel::import($import, $request->file('file'));
 
             $message = "Berhasil mengimpor {$import->getImportedCount()} data aset.";
@@ -388,9 +388,15 @@ class DataAsetKolektifController extends Controller
 
     public function downloadTemplate()
     {
+        $user = auth()->user();
+        $divisionLabel = $user?->getDivisionScopeLabel();
+        $filename = $divisionLabel
+            ? 'template-import-aset-divisi-' . \Illuminate\Support\Str::slug($divisionLabel) . '.xlsx'
+            : 'template-import-aset.xlsx';
+
         return Excel::download(
-            new DataAsetTemplateExport(),
-            'template-import-aset.xlsx'
+            new DataAsetTemplateExport($user),
+            $filename
         );
     }
 

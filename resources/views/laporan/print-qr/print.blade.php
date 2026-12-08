@@ -130,6 +130,9 @@
         <div>
             <span class="font-bold">Preview Cetak QR Code</span>
             <span class="ml-4 px-2 py-1 bg-gray-700 rounded text-xs text-gray-300">Total: {{ $assets->count() }} Aset</span>
+            @if(!empty($divisionScopeLabel))
+                <span class="ml-2 px-2 py-1 bg-amber-600 rounded text-xs text-white font-semibold">Khusus Divisi: {{ $divisionScopeLabel }}</span>
+            @endif
         </div>
         <div class="flex space-x-3">
             <button onclick="window.print()" class="btn-print">

@@ -190,28 +190,28 @@ Route::middleware('auth')->group(function () {
         Route::get('mutasi-aset/{mutasi_aset}/complete', [MutasiAsetController::class, 'completeForm'])->name('mutasi_aset.complete.form')->middleware('permission:transaksi.mutasi_aset.complete');
         Route::post('mutasi-aset/{mutasi_aset}/complete', [MutasiAsetController::class, 'complete'])->name('mutasi_aset.complete')->middleware('permission:transaksi.mutasi_aset.complete');
         
-        // Pemusnahan Aset
-        Route::get('pemusnahan', [PemusnahanController::class, 'index'])->name('pemusnahan.index')->middleware('superadmin');
-        Route::get('pemusnahan/create', [PemusnahanController::class, 'create'])->name('pemusnahan.create')->middleware('superadmin');
-        Route::post('pemusnahan', [PemusnahanController::class, 'store'])->name('pemusnahan.store')->middleware('superadmin');
-        Route::get('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'show'])->name('pemusnahan.show')->middleware('superadmin');
-        Route::delete('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'destroy'])->name('pemusnahan.destroy')->middleware('superadmin');
+        // Pemusnahan Aset (berbasis permission: Super Admin & Admin Tim Aset)
+        Route::get('pemusnahan', [PemusnahanController::class, 'index'])->name('pemusnahan.index')->middleware('permission:transaksi.pemusnahan.view');
+        Route::get('pemusnahan/create', [PemusnahanController::class, 'create'])->name('pemusnahan.create')->middleware('permission:transaksi.pemusnahan.create');
+        Route::post('pemusnahan', [PemusnahanController::class, 'store'])->name('pemusnahan.store')->middleware('permission:transaksi.pemusnahan.create');
+        Route::get('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'show'])->name('pemusnahan.show')->middleware('permission:transaksi.pemusnahan.view');
+        Route::delete('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'destroy'])->name('pemusnahan.destroy')->middleware('permission:transaksi.pemusnahan.delete');
     });
 
-    // Rute untuk laporan (hanya Super Admin)
-    Route::prefix('laporan')->name('laporan.')->middleware('superadmin')->group(function () {
-        Route::get('data-aset', [LaporanController::class, 'dataAset'])->name('data-aset.index');
-        Route::get('data-aset-export/{format}', [LaporanController::class, 'exportDataAset'])->name('data-aset.export');
-        Route::get('mutasi-aset', [LaporanController::class, 'mutasiAset'])->name('mutasi-aset.index');
-        Route::get('mutasi-aset-export/{format}', [LaporanController::class, 'exportMutasiAset'])->name('mutasi-aset.export');
-        Route::get('pembelian', [LaporanController::class, 'pembelian'])->name('pembelian.index');
-        Route::get('pembelian-export/{format}', [LaporanController::class, 'exportPembelian'])->name('pembelian.export');
-        Route::get('pemusnahan', [LaporanController::class, 'pemusnahan'])->name('pemusnahan.index');
-        Route::get('pemusnahan-export/{format}', [LaporanController::class, 'exportPemusnahan'])->name('pemusnahan.export');
+    // Rute untuk laporan (berbasis permission; otomatis terfilter per divisi untuk Admin Divisi)
+    Route::prefix('laporan')->name('laporan.')->group(function () {
+        Route::get('data-aset', [LaporanController::class, 'dataAset'])->name('data-aset.index')->middleware('permission:laporan.data-aset.view');
+        Route::get('data-aset-export/{format}', [LaporanController::class, 'exportDataAset'])->name('data-aset.export')->middleware('permission:laporan.data-aset.view');
+        Route::get('mutasi-aset', [LaporanController::class, 'mutasiAset'])->name('mutasi-aset.index')->middleware('permission:laporan.mutasi-aset.view');
+        Route::get('mutasi-aset-export/{format}', [LaporanController::class, 'exportMutasiAset'])->name('mutasi-aset.export')->middleware('permission:laporan.mutasi-aset.view');
+        Route::get('pembelian', [LaporanController::class, 'pembelian'])->name('pembelian.index')->middleware('permission:laporan.pembelian.view');
+        Route::get('pembelian-export/{format}', [LaporanController::class, 'exportPembelian'])->name('pembelian.export')->middleware('permission:laporan.pembelian.view');
+        Route::get('pemusnahan', [LaporanController::class, 'pemusnahan'])->name('pemusnahan.index')->middleware('permission:laporan.pemusnahan.view');
+        Route::get('pemusnahan-export/{format}', [LaporanController::class, 'exportPemusnahan'])->name('pemusnahan.export')->middleware('permission:laporan.pemusnahan.view');
         
         // Print QR Code
-        Route::get('print-qr', [PrintAsetController::class, 'index'])->name('print-qr.index');
-        Route::get('print-qr/generate', [PrintAsetController::class, 'generate'])->name('print-qr.generate');
+        Route::get('print-qr', [PrintAsetController::class, 'index'])->name('print-qr.index')->middleware('permission:laporan.print-qr.view');
+        Route::get('print-qr/generate', [PrintAsetController::class, 'generate'])->name('print-qr.generate')->middleware('permission:laporan.print-qr.view');
     });
 
     // Rute untuk persetujuan pemilik aset pribadi (Tahap 1 - otorisasi per record di OwnerApprovalService)

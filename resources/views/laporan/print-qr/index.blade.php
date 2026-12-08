@@ -6,6 +6,8 @@
 @section('content')
 <div class="p-6">
     <div class="max-w-4xl mx-auto">
+        <x-division-scope-banner :label="$divisionScopeLabel ?? null" />
+
         <div class="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200">
             <div class="p-6 border-b border-gray-200 bg-gray-50">
                 <h3 class="text-xl font-bold text-gray-800">Filter Cetak QR Code</h3>

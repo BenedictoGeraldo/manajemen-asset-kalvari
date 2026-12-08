@@ -75,6 +75,7 @@
                     </div>
                 </div>
 
+                @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kondisi.create'))
                 <a href="{{ route('master.kondisi.create') }}" data-navigate
                    class="btn-a">
                     <svg class="w-5 h-5 mr-2 !text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
@@ -82,11 +83,17 @@
                     </svg>
                     Tambah Kondisi
                 </a>
+                @endif
             </div>
         </div>
     </div>
 
     <!-- Table -->
+    @php
+        $canEditKondisi = auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kondisi.edit');
+        $canDeleteKondisi = auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kondisi.delete');
+        $showKondisiActions = $canEditKondisi || $canDeleteKondisi;
+    @endphp
     <div class="bg-white rounded-lg shadow overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
@@ -98,7 +105,9 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Badge</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah Aset</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        @if($showKondisiActions)
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
@@ -124,14 +133,18 @@
                                     <div class="text-sm text-gray-500">Nonaktif</div>
                                 @endif
                             </td>
+                            @if($showKondisiActions)
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex space-x-2">
+                                    @if($canEditKondisi)
                                     <a href="{{ route('master.kondisi.edit', $kondisi->id) }}" data-navigate
                                        class="action-view">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
                                     </a>
+                                    @endif
+                                    @if($canDeleteKondisi)
                                     <form action="{{ route('master.kondisi.destroy', $kondisi->id) }}" method="POST" class="inline"
                                           onsubmit="return confirm('Yakin ingin menghapus kondisi ini?');">
                                         @csrf
@@ -142,12 +155,14 @@
                                             </svg>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
+                            <td colspan="{{ $showKondisiActions ? 7 : 6 }}" class="px-6 py-4 text-center text-sm text-gray-500">
                                 Belum ada data kondisi
                             </td>
                         </tr>

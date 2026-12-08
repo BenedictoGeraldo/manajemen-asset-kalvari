@@ -45,8 +45,8 @@ class OwnerApprovalFlowTest extends TestCase
         $this->kondisi = MasterKondisi::create(['nama_kondisi' => 'Baik', 'is_active' => true]);
         $this->pengelola = MasterPengelola::create(['nama_pengelola' => 'Seksi Komsos', 'kode_pengelola' => 'KMS001', 'is_active' => true]);
 
-        $adminRole = Role::create(['name' => 'Super Admin', 'slug' => 'superadmin']);
-        $userRole = Role::create(['name' => 'Peminjam', 'slug' => 'peminjam']);
+        $adminRole = Role::firstOrCreate(['slug' => 'superadmin'], ['name' => 'Super Admin']);
+        $userRole = Role::firstOrCreate(['slug' => 'peminjam'], ['name' => 'Peminjam']);
 
         $this->superAdmin = User::create([
             'name' => 'Super Admin',

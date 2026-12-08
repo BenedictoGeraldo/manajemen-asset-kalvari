@@ -104,8 +104,8 @@ class OwnerApprovalService
             return ['allowed' => true, 'offline' => true];
         }
 
-        // Darurat: Super Admin dapat mencatat konfirmasi offline atas izin pemilik dengan catatan wajib
-        if ($actor->is_super_admin) {
+        // Darurat: Super Admin / Admin Tim Aset dapat mencatat konfirmasi offline atas izin pemilik dengan catatan wajib
+        if ($actor->canAccessAllDepartments()) {
             return ['allowed' => true, 'offline' => true];
         }
 

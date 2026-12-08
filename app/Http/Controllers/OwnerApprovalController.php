@@ -31,7 +31,7 @@ class OwnerApprovalController extends Controller
             'approver:id,name',
         ])->orderByDesc('created_at');
 
-        if (!$user->is_super_admin) {
+        if (!$user->canAccessAllDepartments()) {
             $query->where('pemilik_user_id', $user->id);
         }
 
@@ -45,7 +45,7 @@ class OwnerApprovalController extends Controller
 
         $approvals = $query->paginate(15)->withQueryString();
 
-        $pendingCount = $user->is_super_admin
+        $pendingCount = $user->canAccessAllDepartments()
             ? TransaksiOwnerApproval::where('status', TransaksiOwnerApproval::STATUS_PENDING)->count()
             : $this->ownerApprovalService->countPendingForUser($user);
 

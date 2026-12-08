@@ -91,6 +91,11 @@
     </div>
 
     <!-- Table -->
+    @php
+        $canEditKategori = auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kategori.edit');
+        $canDeleteKategori = auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kategori.delete');
+        $showKategoriActions = $canEditKategori || $canDeleteKategori;
+    @endphp
     <div class="bg-white rounded-lg shadow overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
@@ -101,7 +106,9 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deskripsi</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah Aset</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        @if($showKategoriActions)
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
@@ -124,9 +131,10 @@
                                     <div class="text-sm text-gray-500">Nonaktif</div>
                                 @endif
                             </td>
+                            @if($showKategoriActions)
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex space-x-2">
-                                    @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kategori.edit'))
+                                    @if($canEditKategori)
                                     <a href="{{ route('master.kategori.edit', $kategori->id) }}" data-navigate
                                        class="action-view">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -134,7 +142,7 @@
                                         </svg>
                                     </a>
                                     @endif
-                                    @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('master.kategori.delete'))
+                                    @if($canDeleteKategori)
                                     <button type="button" @click="$dispatch('delete-modal', { id: {{ $kategori->id }}, name: '{{ $kategori->nama_kategori }}' })" class="action-delete">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -143,10 +151,11 @@
                                     @endif
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">
+                            <td colspan="{{ $showKategoriActions ? 6 : 5 }}" class="px-6 py-4 text-center text-sm text-gray-500">
                                 Belum ada data kategori
                             </td>
                         </tr>

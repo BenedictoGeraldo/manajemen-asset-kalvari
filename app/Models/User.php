@@ -171,6 +171,73 @@ class User extends Authenticatable
         return optional($this->role)->slug === 'admin-divisi';
     }
 
+    public function isAdminAset(): bool
+    {
+        if ($this->is_super_admin) {
+            return false;
+        }
+
+        $this->loadMissing('role');
+
+        return optional($this->role)->slug === 'admin-aset';
+    }
+
+    /**
+     * Super Admin (Tim IT) dan Admin Tim Aset dapat mengakses seluruh divisi/gereja.
+     */
+    public function canAccessAllDepartments(): bool
+    {
+        return (bool) $this->is_super_admin || $this->isAdminAset();
+    }
+
+    /**
+     * Daftar ID departemen yang boleh diakses user.
+     * Return null berarti tanpa batas departemen (seluruh gereja).
+     *
+     * @return array<int>|null
+     */
+    public function getAllowedDepartmentIds(): ?array
+    {
+        if ($this->canAccessAllDepartments()) {
+            return null;
+        }
+
+        if (!$this->department_id) {
+            return [];
+        }
+
+        if ($this->isAdminDivisi()) {
+            return Department::where('id', $this->department_id)
+                ->orWhere('parent_id', $this->department_id)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
+
+        return [(int) $this->department_id];
+    }
+
+    /**
+     * Label nama divisi untuk keterangan pada laporan / export / template khusus divisi.
+     * Return null jika user memiliki akses seluruh gereja.
+     */
+    public function getDivisionScopeLabel(): ?string
+    {
+        if ($this->canAccessAllDepartments()) {
+            return null;
+        }
+
+        $this->loadMissing('department');
+
+        if (!$this->department) {
+            return 'Divisi Belum Ditentukan';
+        }
+
+        return $this->department->code
+            ? "{$this->department->code} - {$this->department->name}"
+            : $this->department->name;
+    }
+
     /**
      * Berikan permission ke user
      */

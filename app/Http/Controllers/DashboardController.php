@@ -45,7 +45,7 @@ class DashboardController extends Controller
         $user = auth()->user();
         $pendingOwnerApprovalsCount = 0;
         if ($user) {
-            $pendingOwnerApprovalsCount = $user->is_super_admin
+            $pendingOwnerApprovalsCount = $user->canAccessAllDepartments()
                 ? TransaksiOwnerApproval::where('status', TransaksiOwnerApproval::STATUS_PENDING)->count()
                 : TransaksiOwnerApproval::where('pemilik_user_id', $user->id)
                     ->where('status', TransaksiOwnerApproval::STATUS_PENDING)

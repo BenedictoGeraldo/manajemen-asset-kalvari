@@ -21,6 +21,7 @@
             <p class="text-sm text-gray-600 mt-1">Kode: {{ $aset->kode_aset }}</p>
         </div>
         <div class="flex space-x-2">
+            @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('data-aset.edit'))
             <a href="{{ route('data-aset.edit', $aset->id) }}" data-navigate
                class="btn-b-sm">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -28,6 +29,7 @@
                 </svg>
                 Edit
             </a>
+            @endif
             <a href="{{ route('data-aset.index') }}" data-navigate
                class="btn-c-sm">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

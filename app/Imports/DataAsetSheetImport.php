@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Models\User;
 use App\Services\DataAsetService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,10 @@ class DataAsetSheetImport implements ToCollection, WithHeadingRow, WithValidatio
     protected int $imported = 0;
     protected int $skipped = 0;
     protected array $errors = [];
+
+    public function __construct(protected ?User $user = null)
+    {
+    }
 
     public function collection(Collection $rows): void
     {
@@ -61,6 +66,19 @@ class DataAsetSheetImport implements ToCollection, WithHeadingRow, WithValidatio
                 $departmentId = null;
                 if (!empty($row['departemen'])) {
                     $departmentId = $this->resolveForeignKey('departments', 'name', $row['departemen'], checkSoftDelete: true);
+                }
+
+                // Jika Admin Divisi mengimpor, pastikan aset hanya masuk ke divisi yang diizinkan
+                if ($this->user && $this->user->isAdminDivisi()) {
+                    $allowedDepartmentIds = $this->user->getAllowedDepartmentIds() ?? [];
+                    if ($departmentId === null) {
+                        $departmentId = $this->user->department_id;
+                    }
+                    if (!$departmentId || !in_array((int) $departmentId, $allowedDepartmentIds, true)) {
+                        $this->errors[] = "Baris {$rowNumber}: Anda hanya dapat mengimpor aset untuk divisi Anda ({$this->user->getDivisionScopeLabel()}).";
+                        $this->skipped++;
+                        continue;
+                    }
                 }
 
                 $jumlah = max(1, (int) ($row['jumlah_barang'] ?? 1));

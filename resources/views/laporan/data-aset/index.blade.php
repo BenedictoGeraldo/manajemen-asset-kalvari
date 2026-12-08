@@ -17,6 +17,8 @@
         </div>
     @endif
 
+    <x-division-scope-banner :label="$divisionScopeLabel ?? null" />
+
     <div class="bg-white rounded-lg shadow border border-gray-100 p-4 mb-6">
         <form method="GET" action="{{ route('laporan.data-aset.index') }}" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">

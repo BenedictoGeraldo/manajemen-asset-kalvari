@@ -13,7 +13,7 @@ trait AuthorizesAsetDepartment
 {
     protected function canAccessDepartmentId(User $user, int $departmentId): bool
     {
-        if ($user->is_super_admin) {
+        if ($user->canAccessAllDepartments()) {
             return true;
         }
 

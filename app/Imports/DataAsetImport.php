@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Models\User;
 use Maatwebsite\Excel\Concerns\Import;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
@@ -13,9 +14,9 @@ class DataAsetImport implements Import, WithMultipleSheets
 {
     protected DataAsetSheetImport $sheetImport;
 
-    public function __construct()
+    public function __construct(?User $user = null)
     {
-        $this->sheetImport = new DataAsetSheetImport();
+        $this->sheetImport = new DataAsetSheetImport($user);
     }
 
     public function sheets(): array

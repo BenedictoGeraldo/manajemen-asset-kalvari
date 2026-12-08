@@ -50,8 +50,10 @@ class DataAsetTemplateSheet implements FromArray, WithHeadings, ShouldAutoSize, 
         'S' => 'kondisi',
     ];
 
-    public function __construct(private array $references)
-    {
+    public function __construct(
+        private array $references,
+        private ?string $divisionScopeLabel = null
+    ) {
     }
 
     public function title(): string
@@ -112,9 +114,13 @@ class DataAsetTemplateSheet implements FromArray, WithHeadings, ShouldAutoSize, 
                 }
 
                 // Catatan singkat di Row 1 (di luar kolom tabel, tidak mengganggu baris data 2..N)
+                $notePrefix = $this->divisionScopeLabel
+                    ? "KHUSUS DIVISI {$this->divisionScopeLabel}: Template ini hanya untuk mengimpor aset milik divisi Anda. "
+                    : '';
+
                 $sheet->setCellValue(
                     'W1',
-                    'CATATAN: Kolom header KUNING WAJIB diisi. Pilih kategori/lokasi/pengelola/kondisi/departemen/tipe_grup dari dropdown (lihat sheet "Referensi"). Isi data mulai Baris 2; QR per unit dibuat otomatis sesuai jumlah_barang.'
+                    $notePrefix . 'CATATAN: Kolom header KUNING WAJIB diisi. Pilih kategori/lokasi/pengelola/kondisi/departemen/tipe_grup dari dropdown (lihat sheet "Referensi"). Isi data mulai Baris 2; QR per unit dibuat otomatis sesuai jumlah_barang.'
                 );
                 $sheet->getStyle('W1')->applyFromArray([
                     'font' => [

@@ -23,6 +23,7 @@
             <h3 class="text-lg font-semibold text-gray-800">Daftar Role</h3>
             <p class="text-sm text-gray-600 mt-1">Kelola role dan hak akses (permissions)</p>
         </div>
+        @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('roles.create'))
         <a href="{{ route('roles.create') }}" data-navigate
            class="btn-a-sm">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -30,6 +31,7 @@
             </svg>
             Tambah Role
         </a>
+        @endif
     </div>
 
     <!-- Table -->
@@ -59,11 +61,13 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            @if(auth()->user()->is_super_admin || auth()->user()->hasPermission('roles.edit'))
                             <a href="{{ route('roles.edit', $role) }}" data-navigate
                                class="text-blue-600 hover:text-blue-900 mr-3">
                                 Edit
                             </a>
-                            @if($role->slug !== 'super-admin')
+                            @endif
+                            @if($role->slug !== 'super-admin' && (auth()->user()->is_super_admin || auth()->user()->hasPermission('roles.delete')))
                             <form action="{{ route('roles.destroy', $role) }}" method="POST" class="inline"
                                   onsubmit="return confirm('Apakah Anda yakin ingin menghapus role ini?')">
                                 @csrf

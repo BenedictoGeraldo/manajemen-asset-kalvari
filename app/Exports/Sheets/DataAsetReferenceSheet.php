@@ -14,8 +14,10 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class DataAsetReferenceSheet implements FromArray, WithHeadings, ShouldAutoSize, WithTitle, WithEvents
 {
-    public function __construct(private array $references)
-    {
+    public function __construct(
+        private array $references,
+        private ?string $divisionScopeLabel = null
+    ) {
     }
 
     public function title(): string
@@ -87,13 +89,24 @@ class DataAsetReferenceSheet implements FromArray, WithHeadings, ShouldAutoSize,
                 // Kotak Petunjuk Pengisian di kolom H:I
                 $notes = [
                     ['PETUNJUK PENGISIAN TEMPLATE IMPORT ASET', ''],
+                ];
+
+                if ($this->divisionScopeLabel) {
+                    $notes[] = [
+                        'Cakupan Divisi',
+                        "KHUSUS DIVISI {$this->divisionScopeLabel}: Template ini hanya berlaku untuk mengimpor aset milik divisi Anda. Daftar Departemen di kolom E telah dibatasi sesuai divisi Anda.",
+                    ];
+                }
+
+                $notes = array_merge($notes, [
                     ['Warna Kuning', 'Kolom dengan background KUNING di sheet "Template Data Aset" WAJIB diisi (nama_aset, kategori, lokasi, pengelola, kondisi).'],
                     ['Dropdown Referensi', 'Kolom kategori, lokasi, pengelola, kondisi, departemen, dan tipe_grup sudah dilengkapi dropdown dari sheet ini.'],
                     ['Jangan Ubah Header', 'Jangan mengubah atau menghapus nama kolom pada Baris 1 di sheet "Template Data Aset". Mulai isi data dari Baris 2.'],
                     ['QR Code per Unit', 'Setiap baris aset yang diupload otomatis dibuatkan QR Code per unit 1-per-1 sesuai angka pada kolom jumlah_barang (mis. 100 -> -001 s/d -100).'],
                     ['Sheet yang Dibaca', 'Saat upload, sistem hanya membaca sheet pertama ("Template Data Aset"). Sheet "Referensi" tidak ikut diimport.'],
-                ];
+                ]);
 
+                $lastNoteRow = count($notes);
                 $sheet->fromArray($notes, null, 'H1');
                 $sheet->mergeCells('H1:I1');
                 $sheet->getStyle('H1:I1')->applyFromArray([
@@ -104,8 +117,8 @@ class DataAsetReferenceSheet implements FromArray, WithHeadings, ShouldAutoSize,
                     ],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
                 ]);
-                $sheet->getStyle('H2:H6')->getFont()->setBold(true);
-                $sheet->getStyle('H1:I6')->applyFromArray([
+                $sheet->getStyle("H2:H{$lastNoteRow}")->getFont()->setBold(true);
+                $sheet->getStyle("H1:I{$lastNoteRow}")->applyFromArray([
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
